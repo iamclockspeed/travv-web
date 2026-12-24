@@ -1,0 +1,20 @@
+{
+  "name": "travv-candidate",
+  "version": "2.0.0-rc.1",
+  "private": true,
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.cjs",
+    "bench": "node field.cjs --self-test",
+    "field": "node --env-file=.env.field field.cjs",
+    "demo": "node app.cjs --demo",
+    "start": "node --env-file-if-exists=.env app.cjs",
+    "verify": "node --env-file-if-exists=.env verify.cjs"
+  },
+  "dependencies": {
+    "leaflet": "1.9.4",
+    "ws": "8.23.4"
+  }
+}
