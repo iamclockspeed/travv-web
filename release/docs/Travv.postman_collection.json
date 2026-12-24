@@ -1,0 +1,118 @@
+{
+  "info": {
+    "name": "Travv passenger API v1 · production candidate",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:4000"
+    },
+    {
+      "key": "busId",
+      "value": "demo-0"
+    },
+    {
+      "key": "routeId",
+      "value": "line-0-0"
+    },
+    {
+      "key": "lat",
+      "value": "21.4669"
+    },
+    {
+      "key": "lng",
+      "value": "83.9712"
+    }
+  ],
+  "item": [
+    {
+      "name": "Readiness",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/health"
+      }
+    },
+    {
+      "name": "Search route",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/search?q=Sambalpur%20to%20Hirakud"
+      }
+    },
+    {
+      "name": "Route directory",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/routes"
+      }
+    },
+    {
+      "name": "Route geometry and stations",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/routes/{{routeId}}"
+      }
+    },
+    {
+      "name": "Buses and departures",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/routes/{{routeId}}/buses"
+      }
+    },
+    {
+      "name": "Nearby buses",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/buses/nearby?lat={{lat}}&lng={{lng}}&radiusKm=50"
+      }
+    },
+    {
+      "name": "Bus profile",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/buses/{{busId}}"
+      }
+    },
+    {
+      "name": "Live bus and distance",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/buses/{{busId}}/live?lat={{lat}}&lng={{lng}}"
+      }
+    },
+    {
+      "name": "Journey",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/buses/{{busId}}/journey"
+      }
+    },
+    {
+      "name": "Safety events",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/buses/{{busId}}/safety-events"
+      }
+    },
+    {
+      "name": "Combined snapshot",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/buses/{{busId}}/snapshot?lat={{lat}}&lng={{lng}}"
+      }
+    }
+  ]
+}

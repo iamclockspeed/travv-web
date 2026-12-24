@@ -28,6 +28,7 @@ jobs:
           node configure.cjs
           docker compose config -q
           docker compose up --build -d --wait
+          docker compose exec -T -e SITE=transit.example.com -e ADMIN_SITE=admin.transit.example.com -e OPERATOR_SITE=operator.transit.example.com edge caddy validate --config /etc/caddy/Caddyfile
           npm run verify -- --simulate
           docker compose exec -T api node backup.cjs save /data/backup.sqlite
           docker compose cp api:/data/backup.sqlite "$RUNNER_TEMP/travv-backup.sqlite"
@@ -38,6 +39,7 @@ jobs:
         run: |
           mkdir "$RUNNER_TEMP/export"
           git -C .. archive HEAD:release | tar -xf - -C "$RUNNER_TEMP/export"
+          node examples.cjs "$RUNNER_TEMP/export/docs/examples.json"
           cd "$RUNNER_TEMP/export"
           test -f field.env.example
           test ! -f .env
