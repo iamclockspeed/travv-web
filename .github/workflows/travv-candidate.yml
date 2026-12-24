@@ -34,5 +34,25 @@ jobs:
           DB_FILE="$RUNNER_TEMP/restored.sqlite" node backup.cjs restore "$RUNNER_TEMP/travv-backup.sqlite"
           docker compose restart api
           npm run verify
+      - name: Stage only tracked release sources and verify package contents
+        run: |
+          mkdir "$RUNNER_TEMP/export"
+          git -C .. archive HEAD:release | tar -xf - -C "$RUNNER_TEMP/export"
+          cd "$RUNNER_TEMP/export"
+          test -f field.env.example
+          test ! -f .env
+          test ! -d node_modules
+          test ! -d data
+          test -f .dockerignore
+          node field.cjs --self-test
+          find . -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/SHA256SUMS"
+          cp "$RUNNER_TEMP/SHA256SUMS" .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Travv-production-candidate
+          path: ${{ runner.temp }}/export/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
       - if: failure()
         run: docker compose logs --tail 40 || true

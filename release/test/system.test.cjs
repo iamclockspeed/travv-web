@@ -29,6 +29,14 @@ test('simulated TCP, REST, live updates, authenticated cookie and logout',{timeo
   for(let i=0;i<25&&types.length<3;i++)await sleep(50)
   assert.deepEqual(types.slice(0,3),['live','journey','safety'])
   ws.close()
+  const doc=await (await post('/ops/document',{name:'Certificate',expiry:'2030-01-01',number:'123',bus:'demo-0',attachment:Buffer.from('%PDF-test').toString('base64')},cookie)).json()
+  const file='/ops/document/'+doc.id
+  assert.equal((await get(file)).status,401)
+  assert.equal(await (await get(file,cookie)).text(),'%PDF-test')
+  const userRes=await post('/ops/login',{username:'operator@example.test',password:'Travv-local-only'})
+  const operatorCookie=userRes.headers.get('set-cookie').split(';')[0]
+  assert.equal((await get(file,operatorCookie)).status,200)
+  assert.equal((await post('/ops/device',{imei:'000000000000555'},operatorCookie)).status,403)
   assert.equal((await post('/ops/logout',{},cookie)).status,200)
   assert.equal((await get('/ops/view',cookie)).status,401)
 })

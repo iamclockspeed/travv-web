@@ -104,6 +104,7 @@ function records(){
   const overview=row=>{
     if(['device','deviceHealth'].includes(panel))return [html(row.name)+' · '+html(row.model)+' ••••'+row.lastFour,html(row.status)+' · '+stamp(row.ts),`${row.speedKmh??'—'} km/h · ${row.voltageMv??'—'} mV · axes ${row.axes?'yes':'no'}`]
     if(panel==='case')return [html(row.type)+' · '+html(row.state),html(row.message),html(row.reply)]
+    if(panel==='document')return [html(row.name)+' · '+html(row.number),busName(row.bus),html(row.expiry)+(row.verified?' · Verified':'')+(row.attached?' · <a href="/ops/document/'+row.id+'">Download</a>':'')]
     if(panel==='user')return [html(row.id),html(row.role),row.active?'Enabled':'Disabled']
     return [html(row.registration||row.name||row.description),row.bus?busName(row.bus):html(row.name),html(row.expiry||row.status||(row.published?'Published':row.published===false?'Private':row.active?'Active':'Inactive'))]
   }
@@ -122,14 +123,25 @@ function records(){
     $('#editor').innerHTML=`<article><h2>${row.id?'Edit record':'New record'}</h2>${row.message?`<p>${html(row.message)}</p>`:''}
       ${panel==='bus'?'<p>Save an unpublished vehicle first, set its timetable, then publish. A device or operator change clears departures.</p>':''}
       ${panel==='user'?'<p>Assign an operator only for operator accounts. Leave the password blank to keep it when editing.</p>':''}
-      <form id="form"><div class="fields">${fields.map(input).join('')}</div><button id="save">Save record</button></form></article>`
+      <form id="form"><div class="fields">${fields.map(input).join('')}${panel==='document'?'<label>Private PDF, JPG or PNG · up to 1.25 MiB<input id="attachment" type="file" accept=".pdf,.jpg,.jpeg,.png"></label>':''}</div><button id="save">Save record</button></form></article>`
     $('#editor').scrollIntoView({behavior:'smooth'})
-    $('#form').onsubmit=e=>{
+    $('#form').onsubmit=async e=>{
       e.preventDefault()
       const f=new FormData(e.target),b={id:row.id}
       for(const k of fields)b[k]=k==='routes'?f.getAll(k):bools.includes(k)?f.has(k):numbers.includes(k)?Number(f.get(k)):f.get(k)
       if(fields.includes('radiusM'))b.fence=b.radiusM?{radiusM:b.radiusM,lat:b.lat,lng:b.lng}:null
-      save(panel,b)
+      const attachment=$('#attachment')?.files[0]
+      const kind=panel
+      if(attachment){
+        if(attachment.size>1310720)return toast('Use a file up to 1.25 MiB')
+        b.attachment=await new Promise((ok,fail)=>{
+          const reader=new FileReader()
+          reader.onload=()=>ok(reader.result.split(',')[1])
+          reader.onerror=()=>fail(Error('Cannot read file'))
+          reader.readAsDataURL(attachment)
+        })
+      }
+      save(kind,b)
     }
   }
   if(canCreate)$('#add').onclick=()=>edit()

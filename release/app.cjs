@@ -118,6 +118,16 @@ async function start(env=process.env,demo=false){
     }
     const u=current(s,key)
     if(!u)bad('Sign in required',401)
+    if(get&&p.startsWith('/ops/document/')){
+      const id=p.slice('/ops/document/'.length),doc=s.get('document',id)
+      if(!doc||!['owner','operator'].includes(u.role)||u.org&&doc.org!==u.org)bad('File unavailable',404)
+      const file=s.sql('SELECT * FROM attachments WHERE id=? AND org=?').get(id,doc.org)
+      if(!file)bad('File unavailable',404)
+      s.audit(u.id,'download',id,doc.org)
+      const ext={'application/pdf':'pdf','image/png':'png','image/jpeg':'jpg'}[file.mime]
+      res.writeHead(200,{'Content-Type':file.mime,'Content-Disposition':'attachment; filename="travv-'+id+'.'+ext+'"','Content-Security-Policy':"default-src 'none'; sandbox"})
+      res.end(file.bytes);return
+    }
     if(get&&p==='/ops/view')return send(res,view(s,u))
     if(get&&p==='/ops/stream'){
       if(streams.size>=500)bad('Stream limit',429)

@@ -73,7 +73,17 @@ function advance(p,old,f,projection,corridor){
     } else if(record.arrived&&!record.departed&&projection.distanceKm>s.distanceKm+0.09)record.departed=f.ts
     if(record.arrived)state.observations[i]=record
   }
-  state.delayMinutes=Math.round((f.ts-p.start)/MIN-p.run.minutes*state.distanceKm/r.distanceKm)
+  let expected=p.run.minutes*state.distanceKm/r.distanceKm
+  if(p.run.offsets){
+    const i=r.stations.findIndex(stop=>stop.distanceKm>=state.distanceKm)
+    if(i===0)expected=0
+    else if(i>0){
+      const a=r.stations[i-1].distanceKm, b=r.stations[i].distanceKm
+      const fraction=(state.distanceKm-a)/(b-a||1)
+      expected=p.run.offsets[i-1]+fraction*(p.run.offsets[i]-p.run.offsets[i-1])
+    }
+  }
+  state.delayMinutes=Math.round((f.ts-p.start)/MIN-expected)
   return state
 }
 function summary(bus,p,state,now){

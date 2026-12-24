@@ -124,6 +124,21 @@ async function change(s,u,k,b){
       s.audit(u.id,k+' '+state,id)
       return {id}
     } else bad('Unsupported operation')
+    if(kind==='document'){
+      const exists=s.sql('SELECT org FROM attachments WHERE id=?').get(row.id)
+      if(exists&&exists.org!==row.org)bad('Create a new document for another operator')
+      if(b.attachment){
+        const value=text(b.attachment,1850000)
+        if(!/^[a-zA-Z0-9+/=]+$/.test(value))bad('Invalid attachment')
+        const bytes=Buffer.from(value,'base64')
+        const mime=bytes.subarray(0,5).toString()==='%PDF-'?'application/pdf':
+          bytes.subarray(0,8).toString('hex')==='89504e470d0a1a0a'?'image/png':
+          bytes.subarray(0,3).toString('hex')==='ffd8ff'?'image/jpeg':null
+        if(!mime||bytes.length>1310720)bad('Upload a PDF, JPG or PNG up to 1.25 MiB')
+        s.sql('INSERT OR REPLACE INTO attachments VALUES(?,?,?,?)').run(row.id,row.org,mime,bytes)
+      }
+      row.attached=Boolean(b.attachment||exists)
+    }
     s.save(kind,row)
     s.audit(u.id,k+' saved',key,row.org)
     return {id:key}

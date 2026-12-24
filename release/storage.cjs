@@ -8,6 +8,7 @@ function open(path) {
   db.exec('PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON;')
   db.exec([
     'CREATE TABLE IF NOT EXISTS objects(kind TEXT, id TEXT, org TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY(kind,id))',
+    'CREATE TABLE IF NOT EXISTS attachments(id TEXT PRIMARY KEY, org TEXT NOT NULL, mime TEXT NOT NULL, bytes BLOB NOT NULL)',
     'CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, account TEXT NOT NULL, until INTEGER NOT NULL)',
     'CREATE TABLE IF NOT EXISTS fixes(epoch TEXT, ts INTEGER, body TEXT NOT NULL, PRIMARY KEY(epoch,ts))',
     'CREATE INDEX IF NOT EXISTS expiry ON fixes(ts)',
