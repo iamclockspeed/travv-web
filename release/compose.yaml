@@ -1,0 +1,55 @@
+name: travv-candidate
+services:
+  api:
+    build: .
+    init: true
+    restart: unless-stopped
+    environment:
+      DB_FILE: /data/travv.sqlite
+      ADMIN_ID: ${ADMIN_ID:?Generate configuration}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Generate configuration}
+      HTTP_HOST: 0.0.0.0
+      TRACKER_HOST: 0.0.0.0
+      TRACKER_PORT: "5027"
+      JSON_COUNT_ACK: ${JSON_COUNT_ACK:-false}
+      CONTAINER: "1"
+      COOKIE_SECURE: ${COOKIE_SECURE:-1}
+      TRUST_CADDY: "1"
+      TILE_URL: ${TILE_URL}
+      TILE_ATTRIBUTION: ${TILE_ATTRIBUTION}
+    ports:
+      - "${TRACKER_IP:?Choose private tracker interface}:${TRACKER_PORT}:5027"
+    volumes:
+      - fleet:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:4000/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 5s
+  edge:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      SITE: ${SITE}
+      ADMIN_SITE: ${ADMIN_SITE}
+      OPERATOR_SITE: ${OPERATOR_SITE}
+      NO_PROXY: api,localhost,127.0.0.1
+    ports:
+      - "${HTTP_BIND}"
+      - "${HTTPS_BIND}"
+      - "${OPERATOR_BIND}"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - settings:/config
+volumes:
+  fleet:
+  certificates:
+  settings:

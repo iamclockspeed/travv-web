@@ -1,0 +1,35 @@
+(common) {
+  encode gzip
+  header {
+    X-Content-Type-Options nosniff
+    Referrer-Policy strict-origin-when-cross-origin
+    X-Frame-Options DENY
+    -Server
+  }
+}
+(proxy) {
+  reverse_proxy api:4000 {
+    header_up X-Real-IP {remote_host}
+  }
+}
+{$SITE} {
+  import common
+  @rider path / /app.js /ui.js /style.css /leaflet.css /leaflet.js /config /health /v1/*
+  handle @rider {
+    import proxy
+  }
+  handle {
+    respond 404
+  }
+}
+{$ADMIN_SITE}, {$OPERATOR_SITE} {
+  import common
+  @staff path / /staff /staff.js /ui.js /style.css /leaflet.css /leaflet.js /config /ops/*
+  handle @staff {
+    rewrite / /staff
+    import proxy
+  }
+  handle {
+    respond 404
+  }
+}

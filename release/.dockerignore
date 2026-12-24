@@ -1,0 +1,12 @@
+*
+!package.json
+!app.cjs
+!auth.cjs
+!operations.cjs
+!passenger.cjs
+!storage.cjs
+!tracker.cjs
+!transit.cjs
+!backup.cjs
+!public/
+!public/**

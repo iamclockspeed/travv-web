@@ -23,4 +23,16 @@ jobs:
       - run: node --test test/*.test.cjs
       - run: npm install --no-save --ignore-scripts --no-fund --no-audit playwright-core@1.56.1
       - run: node test/browser.cjs
-      - run: if test -f Dockerfile; then docker build -t travv-candidate .; fi
+      - name: Rehearse the production stack on loopback
+        run: |
+          node configure.cjs
+          docker compose config -q
+          docker compose up --build -d --wait
+          npm run verify -- --simulate
+          docker compose exec -T api node backup.cjs save /data/backup.sqlite
+          docker compose cp api:/data/backup.sqlite "$RUNNER_TEMP/travv-backup.sqlite"
+          DB_FILE="$RUNNER_TEMP/restored.sqlite" node backup.cjs restore "$RUNNER_TEMP/travv-backup.sqlite"
+          docker compose restart api
+          npm run verify
+      - if: failure()
+        run: docker compose logs --tail 40 || true
