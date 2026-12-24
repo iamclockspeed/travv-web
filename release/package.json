@@ -11,7 +11,10 @@
     "field": "node --env-file=.env.field field.cjs",
     "demo": "node app.cjs --demo",
     "start": "node --env-file-if-exists=.env app.cjs",
-    "verify": "node --env-file-if-exists=.env verify.cjs"
+    "verify": "node --env-file-if-exists=.env verify.cjs",
+    "configure": "node configure.cjs",
+    "up": "docker compose up --build -d --wait",
+    "rehearse": "node --env-file=.env verify.cjs --simulate"
   },
   "dependencies": {
     "leaflet": "1.9.4",

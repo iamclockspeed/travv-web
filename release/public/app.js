@@ -59,7 +59,7 @@ async function render(){
       let marker
       function update(){
         if(!active())return
-        const f=data.live,j=chosen||data.journey
+        const f=data.live,j=chosen&&data.journey.journeyId!==chosen.journeyId?chosen:data.journey
         $('#live').innerHTML=`<div class="split">${tag(f.status)}<strong>${f.speedKmh??'—'} km/h${distance(f)}</strong></div><p>Last fix ${stamp(f.lastUpdated)} IST${f.status==='offline'?' · Last known position':''}</p>`
         marker?.remove();marker=dot(map,f.location)
         $('#warnings').innerHTML=data.safety.events.filter(e=>e.status!=='resolved').map(e=>`<p class="warn">${e.type==='potential_crash'?'Possible impact · unconfirmed':html(e.type.replaceAll('_',' '))} · ${time(e.start)}</p>`).join('')

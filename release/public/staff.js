@@ -1,6 +1,6 @@
 'use strict'
 const workspace=$('#workspace')
-const labels={overview:'Overview',org:'Operators',user:'Staff access',device:'Trackers',deviceHealth:'Tracker health',route:'Route editor',bus:'Vehicles',dispatch:'Dispatch',schedule:'Timetable',incident:'Safety review',case:'Help desk',document:'Documents',crew:'Drivers & conductors',log:'Fuel & maintenance',report:'Reports',playback:'Playback',audit:'Audit trail',notices:'Notices'}
+const labels={overview:'Overview',org:'Operators',user:'Staff access',device:'Trackers',deviceHealth:'Tracker health',route:'Route editor',bus:'Vehicles',dispatch:'Dispatch',schedule:'Timetable',incident:'Safety review',case:'Help desk',document:'Documents',crew:'Drivers & conductors',log:'Fuel & maintenance',report:'Reports',playback:'Playback',audit:'Audit trail',notices:'Notices',account:'My password'}
 let data,panel,stream,timer,rev=0
 const names=(items,key='name')=>items.map(x=>[x.id,x[key]])
 const options=(a,v)=>a.map(opt=>{
@@ -36,7 +36,7 @@ async function openPanel(){
     const next=await api('/ops/view')
     if(version!==rev)return
     data=next
-    const tabs=['overview',...data.access,'notices']
+    const tabs=['overview',...data.access,'notices','account']
     panel=tabs.includes(location.hash.slice(1))?location.hash.slice(1):'overview'
     $('#actions').innerHTML=`<a id="bell" href="#notices">Notices (${data.notices.length})</a><button class="sub" id="out">Sign out</button>`
     $('#out').onclick=async()=>{await api('/ops/logout',{});login()}
@@ -67,6 +67,15 @@ function show(){
   if(panel==='incident'){
     content.innerHTML='<article>'+table(['Time · IST','Vehicle','Incident','Status','Review'],d.incidents.map(e=>[stamp(e.ts),busName(e.bus),html(e.type.replaceAll('_',' ')),html(e.state),e.state==='resolved'?'':`<button data-id="${e.id}" data-state="under_review">Review</button> <button class="sub" data-id="${e.id}" data-state="resolved">Resolve</button>`]))+'</article>'
     content.querySelectorAll('[data-state]').forEach(b=>b.onclick=()=>save('incident',{id:b.dataset.id,state:b.dataset.state}));return
+  }
+  if(panel==='account'){
+    content.innerHTML='<article><form id="password"><div class="fields"><label>Current password<input type="password" name="currentPassword" autocomplete="current-password" required></label><label>New password<input type="password" name="newPassword" autocomplete="new-password" minlength="12" maxlength="128" required></label></div><p>This signs you out on all devices. Store your new password privately.</p><button>Change password</button></form></article>'
+    $('#password').onsubmit=async e=>{
+      e.preventDefault()
+      await api('/ops/password',Object.fromEntries(new FormData(e.target)))
+      login();toast('Password updated. Sign in again.')
+    }
+    return
   }
   if(panel==='schedule')return timetable()
   if(panel==='route')return editor()

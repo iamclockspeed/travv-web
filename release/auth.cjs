@@ -38,4 +38,19 @@ function current(s,key){
   return null
 }
 function revoke(s,id){s.sql('DELETE FROM sessions WHERE account=?').run(id)}
-module.exports={fields,username,credentials,bootstrap,login,current,revoke}
+async function password(s,u,b){
+  const old=s.get('user',u.id)
+  if(!enabled(s,old))bad('Sign in required',401)
+  const previous=await credentials(b.currentPassword,old.salt)
+  if(!crypto.timingSafeEqual(Buffer.from(previous.hash,'hex'),Buffer.from(old.hash,'hex')))bad('Current password invalid',403)
+  if(b.newPassword===b.currentPassword)bad('Choose a new password')
+  const next=await credentials(b.newPassword)
+  s.atomic(()=>{
+    const latest=s.get('user',u.id)
+    if(!enabled(s,latest)||latest.hash!==old.hash||latest.role!==u.role||latest.org!==u.org)bad('Account changed. Sign in again',401)
+    s.save('user',{...latest,...next})
+    revoke(s,u.id)
+    s.audit(u.id,'password changed',u.id,u.org)
+  })
+}
+module.exports={password,fields,username,credentials,bootstrap,login,current,revoke}

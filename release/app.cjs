@@ -42,6 +42,7 @@ async function start(env=process.env,demo=false){
   if(!privateIPv4(host)&&!(env.CONTAINER==='1'&&host==='0.0.0.0'))throw Error('Private HTTP interface required')
   const dbfile=demo?':memory:':path.resolve(env.DB_FILE||'data/travv.sqlite')
   if(!demo)fs.mkdirSync(path.dirname(dbfile),{recursive:true,mode:0o700})
+  if(!demo&&!['true','false'].includes(env.JSON_COUNT_ACK||'false'))throw Error('Set JSON_COUNT_ACK to true or false')
   const s=open(dbfile)
   await bootstrap(s,demo?{ADMIN_ID:'owner',ADMIN_PASSWORD:'Travv-local-only'}:env)
   if(demo)await require('./demo.cjs').seed(s,'Travv-local-only')
@@ -136,6 +137,11 @@ async function start(env=process.env,demo=false){
     if(post){
       const payload=await body(req)
       if(!current(s,key))bad('Session expired',401)
+      if(p==='/ops/password'){
+        if(!limit('password'+ip,10))bad('Try later',429)
+        await require('./auth.cjs').password(s,u,payload)
+        cookie('',0);notify();return send(res,{ok:true})
+      }
       if(p==='/ops/logout'){revoke(s,u.id);cookie('',0);return send(res,{ok:true})}
       const result=await change(s,u,p.slice(5),payload)
       notify()
