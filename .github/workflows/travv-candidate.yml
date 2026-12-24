@@ -1,0 +1,24 @@
+name: Travv candidate checks
+on:
+  push:
+    branches: [travv-production-candidate]
+    paths: ['release/**', '.github/workflows/travv-candidate.yml']
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: if test -f package.json; then npm install --ignore-scripts --no-fund --no-audit; fi
+      - run: node --test test/*.test.cjs
+      - run: if test -f Dockerfile; then docker build -t travv-candidate .; fi
