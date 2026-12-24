@@ -1,0 +1,53 @@
+const {test}=require('node:test')
+const assert=require('node:assert/strict')
+const {open}=require('../storage.cjs')
+const {normalize}=require('../tracker.cjs')
+const {frame}=require('../field.cjs')
+const {route,timetable,ist,project,plans}=require('../transit.cjs')
+const {passenger}=require('../passenger.cjs')
+function fixture(t){
+  const s=open(':memory:')
+  t.after(()=>s.db.close())
+  const r=route('r','Sambalpur to Hirakud',[{name:'Sambalpur',lat:21.4669,lng:83.9712},{name:'Hirakud',lat:21.5169,lng:83.9612}])
+  s.save('route',r)
+  s.save('org',{id:'o',active:true})
+  s.save('device',{id:'d',imei:'000000000000001',active:true})
+  s.save('bus',{id:'b',epoch:'e',name:'City Bus',registration:'AB1',published:true,device:'d',org:'o',routes:['r'],runs:[{time:'00:00',minutes:1439,routeId:'r'}],speedLimit:40,corridorM:100,fence:{lat:21,lng:83,radiusM:50}})
+  s.refresh()
+  return s
+}
+test('publication, location, incidents, timestamps and passenger privacy',t=>{
+  const s=fixture(t), now=Date.now()
+  function send(age,sp,axes=980) {
+    const x=frame(now-age*1000)
+    Object.assign(x.state.reported,{sp,19:axes})
+    return s.ingest('000000000000001',normalize(x))
+  }
+  for(const age of [15,10,5])send(age,68)
+  send(2,0,3700)
+  assert.equal(send(2,90),false)
+  assert.equal(send(5,90),false)
+  assert.equal(s.health()[0].speedKmh,0)
+  assert.equal(passenger(s,'/v1/search',{q:'sambalpur to hirakud'}).buses.length,1)
+  assert.equal(passenger(s,'/v1/search',{q:'Hirakud to Sambalpur'}).routes.length,0)
+  assert.equal(passenger(s,'/v1/buses/nearby',{lat:21.4669,lng:83.9712}).buses[0].distanceToUserKm,0)
+  assert.throws(()=>passenger(s,'/v1/buses/nearby',{lat:21}))
+  const result=passenger(s,'/v1/buses/b/snapshot')
+  assert.ok(result.safety.events.some(e=>e.type==='potential_crash'))
+  assert.ok(result.safety.events.some(e=>e.type==='geofence_violation'))
+  assert.doesNotMatch(JSON.stringify(result),/imei|axes|operator|password|000000000000001/i)
+  assert.equal(s.sql("SELECT COUNT(*) AS n FROM incidents WHERE type='overspeed'").get().n,1)
+  assert.equal(passenger(s,'/v1/buses/b/live',{},now+60000).status,'offline')
+  s.save('org',{id:'o',active:false});s.refresh()
+  assert.throws(()=>passenger(s,'/v1/buses/b/snapshot'),/unavailable/)
+})
+test('route progress and midnight timetable constraints',t=>{
+  const s=fixture(t),b=s.buses.get('b')
+  assert.equal(project({lat:21.4669,lng:83.9712},b.lines[0]).distanceKm,0)
+  const run={routeId:'r',time:'23:55',minutes:30,offsets:[0,30]}
+  assert.throws(()=>timetable([run,{...run,time:'00:12'}],b.lines))
+  b.runs=timetable([run],b.lines)
+  const p=plans(b,b.lines,ist(Date.now()))[0]
+  assert.notEqual(ist(p.start),ist(p.end))
+  assert.equal(passenger(s,'/v1/buses/b/journey',{journeyId:p.id,date:p.date}).journeyId,p.id)
+})
