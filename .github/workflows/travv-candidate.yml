@@ -21,4 +21,6 @@ jobs:
           node-version: 24
       - run: if test -f package.json; then npm install --ignore-scripts --no-fund --no-audit; fi
       - run: node --test test/*.test.cjs
+      - run: npm install --no-save --ignore-scripts --no-fund --no-audit playwright-core@1.56.1
+      - run: node test/browser.cjs
       - run: if test -f Dockerfile; then docker build -t travv-candidate .; fi
