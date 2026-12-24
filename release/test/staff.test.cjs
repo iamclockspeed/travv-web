@@ -41,7 +41,7 @@ test('owner, dispatcher, support and operator isolation',async t=>{
   assert.equal(view(s,{role:'support',org:''}).buses,undefined)
   const rows=report(s,user,{from:q.date,to:q.date})
   assert.equal(rows[0].fuelINR,600)
-  assert.ok(csv(rows).includes("'=test"))
+  assert.ok(csv(rows).includes("'=TEST"))
   s.ingest('000000000001234',normalize(frame(Date.now())))
   assert.equal(playback(s,user,q).length,1)
   assert.throws(()=>playback(s,other,q))
